@@ -2,7 +2,7 @@
    Goal: the app opens instantly and works with no signal (a gym basement is the
    normal case), while still picking up new versions when there is a connection. */
 
-const VERSION = 'ptp-v25';
+const VERSION = 'ptp-v27';
 
 /* Without these two the app is not an app, so a failure to cache them must fail
    the install and leave the previous version in place. */
@@ -76,6 +76,18 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
   if (event.data === 'skip-waiting') self.skipWaiting();
+});
+
+/* Tapping the rest-timer notification brings the app back rather than opening
+   a second copy of it. */
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) { if ('focus' in c) return c.focus(); }
+      return self.clients.openWindow ? self.clients.openWindow('./') : undefined;
+    })
+  );
 });
 
 function cachedShell() {

@@ -564,6 +564,39 @@ Things that look like details and are not:
     None of it plays on first paint (`booted`) or with reduced motion, and every
     class is one-shot — the `animationend` cleaner removes it.
 
+63. **One exercise can be logged on its own.** "Log this exercise to today" on
+    the exercise page writes that exercise into the day's session through the
+    same `logToHistory()` as Log session, so exercises logged one at a time
+    still make one session for the day. Only ticked sets go in (numbers in an
+    unticked set may just be carried forward); if nothing is ticked it asks
+    before logging the filled ones. The exercise leaves the workout, the page
+    moves on, and Undo restores both the log and the workout exactly.
+
+64. **A ticked set never touches a media element in the default alert mode.**
+    Any `<audio>` play() — silent, muted, it doesn't matter, iOS ignores
+    `.volume` — makes iOS treat the page as a music player and pause yours.
+    "Chime over my music" wakes an AudioContext on the tick (a tap, so it's
+    allowed) and synthesises the rest-end chime into it with the audio session
+    left at `ambient`, which mixes. Only the opt-in "Beep when locked" mode uses
+    media elements. Tests spy on `play()` and on every audio-session change.
+65. **Outside the app the rest shows as a notification, not a live countdown.**
+    iPhones don't let web apps run Live Activities, and a backgrounded page
+    stops running, so on leaving the app mid-rest a silent notification
+    (tag `ptp-rest`, via the service worker) says the time left and the clock
+    time the rest ends. Where the page keeps running it refreshes every 15 s;
+    coming back closes it. In the app the timer is unchanged.
+66. **PR = heaviest weight lifted (most reps breaks a tie).** Shown on directory
+    cards, the workout row and the exercise page. A ticked set is a New PR if it
+    is heavier than ever, or more reps than ever at a weight lifted before.
+    Holds compare seconds, bodyweight work compares reps. Warm-ups and drop sets
+    never count. `prFor()` caches per exercise; any write to history clears it.
+67. **Plate calculator lives in each set's menu.** Barbell and Smith machine:
+    (weight − bar) ÷ 2 per side. Plate-loaded machines (Machine, Plate, Sled):
+    no bar, the plates make the whole weight — 50 lb is 45 + 5. Dumbbells,
+    cables, pin stacks and bodyweight get none. Bar weight and the plates your
+    gym has are in Settings; if the plates can't make the weight exactly it
+    shows the closest one they can.
+
 ### Tests
 
 They live in `tests/` because the earlier suites lived only in a scratch
