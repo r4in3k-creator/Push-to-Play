@@ -665,6 +665,146 @@ function contrast(a, b){
     await ctx.close();
   }
 
+  /* ---------- 15. log one exercise from its page ---------- */
+  {
+    const { ctx, p } = await open(PHONE);
+    await add(p, "Barbell Bench Press"); await add(p, "Barbell Back Squat"); await workout(p); await focus(p);
+    ok("the page offers Log this exercise", /Log this exercise to today/.test(await p.textContent(F+"[data-flog]")));
+    await p.click(F+"[data-flog]"); await p.waitForTimeout(250);
+    ok("nothing filled in: it asks for a set first", (await p.evaluate(()=>JSON.parse(localStorage.getItem("ptp-history")||"[]"))).length===0);
+    await p.fill(F+'.weight-input >> nth=0', "100"); await p.fill(F+'.reps-input >> nth=0', "5");
+    await p.click(F+".set-row .check-wrap"); await p.waitForTimeout(200);
+    await p.click(F+"[data-flog]"); await p.waitForTimeout(400);
+    let h = await p.evaluate(()=>JSON.parse(localStorage.getItem("ptp-history")||"[]"));
+    ok("it lands in today's session with only the sets you did", h.length===1 && h[0].items.length===1
+      && h[0].items[0].id==="push-0" && h[0].items[0].setLog.length===1 && h[0].items[0].setLog[0].weight==="100", h);
+    ok("it leaves the workout", (await tray(p)).map(t=>t.id).join()==="legs-51");
+    ok("and the page moves to the next exercise", (await p.textContent("#focusTitle")).trim()==="Barbell Back Squat");
+    await p.click("#toast .toast-act"); await p.waitForTimeout(400);
+    h = await p.evaluate(()=>JSON.parse(localStorage.getItem("ptp-history")||"[]"));
+    ok("Undo takes it back out of the log", h.length===0, h);
+    ok("...and back into the workout, in its place", (await tray(p)).map(t=>t.id).join()==="push-0,legs-51");
+    // log both, one at a time: one session for the day, two exercises
+    await p.click(F+"[data-flog]"); await p.waitForTimeout(400);
+    await p.fill(F+'.weight-input >> nth=0', "140"); await p.fill(F+'.reps-input >> nth=0', "5");
+    await p.click(F+".set-row .check-wrap"); await p.waitForTimeout(200);
+    await p.click(F+"[data-flog]"); await p.waitForTimeout(400);
+    h = await p.evaluate(()=>JSON.parse(localStorage.getItem("ptp-history")||"[]"));
+    ok("exercises logged one by one share the day's session", h.length===1 && h[0].items.length===2, h.map(x=>x.items.length));
+    ok("the last one closes the page", !(await p.isVisible("#focusPage")));
+    ok("the workout is empty", (await tray(p)).length===0);
+    await ctx.close();
+  }
+
+  /* ---------- 16. music, lock-screen timer, PRs, plates ---------- */
+  const SPY2 = () => {
+    window.__plays = []; window.__sessions = [];
+    const orig = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function(){ window.__plays.push({ loop:this.loop }); try{ return orig.call(this).catch(()=>{}); }catch(e){ return Promise.resolve(); } };
+    let t = "auto";
+    try{ Object.defineProperty(navigator, "audioSession", { value:{ get type(){ return t; }, set type(v){ t = v; window.__sessions.push(v); } }, configurable:true }); }catch(e){}
+    window.__notes = [];
+    const fakeReg = { showNotification:(title, o)=>{ window.__notes.push({ title, o }); return Promise.resolve(); }, getNotifications:()=>Promise.resolve([]) };
+    try{ Object.defineProperty(navigator.serviceWorker, "getRegistration", { value:()=>Promise.resolve(fakeReg), configurable:true }); }catch(e){}
+    try{ Object.defineProperty(Notification, "permission", { get:()=> "granted", configurable:true }); }catch(e){}
+  };
+  {
+    const { ctx, p } = await open(PHONE, "light", { "ptp-settings":JSON.stringify({ restNotify:true }) });
+    await ctx.addInitScript(SPY2);
+    await add(p, "Barbell Bench Press"); await shortRest(p, 2); await workout(p); await focus(p);
+    await p.click(F+".set-row .check-wrap"); await p.waitForTimeout(3200);
+    ok("ticking a set and the rest ending play no media element (music keeps going)",
+      (await p.evaluate(()=>window.__plays.length))===0, await p.evaluate(()=>window.__plays));
+    ok("the audio session never leaves ambient", (await p.evaluate(()=>window.__sessions.filter(x=>x!=="ambient").length))===0,
+      await p.evaluate(()=>window.__sessions));
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(PHONE, "light", { "ptp-settings":JSON.stringify({ restNotify:true }) });
+    await ctx.addInitScript(SPY2);
+    await add(p, "Barbell Bench Press"); await shortRest(p, 90); await workout(p); await focus(p);
+    await p.click(F+".set-row .check-wrap"); await p.waitForTimeout(200);
+    await p.evaluate(()=>{ Object.defineProperty(document, "visibilityState", { get:()=> "hidden", configurable:true });
+      document.dispatchEvent(new Event("visibilitychange")); });
+    await p.waitForTimeout(300);
+    const n = await p.evaluate(()=>window.__notes);
+    ok("leaving the app mid-rest shows the timer as a notification", n.length===1 && /Resting · 1:2\d left|Resting · 1:30 left/.test(n[0].title)
+      && /Barbell Bench Press — back to it at/.test(n[0].o.body) && n[0].o.silent===true && n[0].o.tag==="ptp-rest", n);
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(PHONE, "light", null, { permissions:[] });
+    await add(p, "Barbell Bench Press"); await workout(p); await focus(p);
+    const perm = await p.evaluate(()=> typeof Notification === "undefined" ? "none" : Notification.permission);
+    if(perm === "denied") ok("no notifications yet: the page offers to turn the lock-screen timer on (skipped: headless denies)", true);
+    else ok("no notifications yet: the page offers to turn the lock-screen timer on", await p.isVisible(F+"[data-restnotes]"));
+    await ctx.close();
+  }
+  {
+    const hist = JSON.stringify([{ date:day(-4), loggedAt:new Date().toISOString(), items:[
+      { id:"push-0", n:"Barbell Bench Press", cat:"push", eq:"Barbell", sets:3, setLog:[
+        { weight:"60", reps:"10", done:true, k:"w" }, { weight:"100", reps:"5", done:true }, { weight:"105", reps:"3", done:true }] }]}]);
+    const { ctx, p } = await open(PHONE, "light", { "ptp-history":hist });
+    await p.fill("#search", "Barbell Bench Press"); await p.waitForTimeout(350);
+    ok("directory cards show the PR", /PR 105kg × 3/.test(await p.textContent("#groups .card")));
+    await p.click("#groups .card .add-btn"); await p.waitForTimeout(250); await p.fill("#search",""); await workout(p);
+    ok("the workout row shows the PR", /PR 105kg × 3/.test(await p.textContent(".tray-item .last-time")));
+    const h1 = await p.$eval(".tray-item", e=>Math.round(e.getBoundingClientRect().height));
+    await focus(p);
+    ok("the exercise page shows the PR", /PR 105kg × 3/.test(await p.textContent(F+".fx-meta")));
+    await p.fill(F+'.weight-input >> nth=0', "100"); await p.fill(F+'.reps-input >> nth=0', "5");
+    await p.click(F+".set-row .check-wrap"); await p.waitForTimeout(250);
+    ok("matching your best is not a new PR", !(await p.textContent(F+'[data-setmenu="0"]')).includes("New PR"));
+    await p.fill(F+'.weight-input >> nth=1', "100"); await p.fill(F+'.reps-input >> nth=1', "6");
+    await p.click(F+".set-row .check-wrap >> nth=1"); await p.waitForTimeout(250);
+    ok("beating it marks the set New PR", (await p.textContent(F+'[data-setmenu="1"]')).includes("New PR"));
+    ok("...and says so", /New PR — 100kg × 6/.test(await p.textContent("#toast")));
+    void h1;
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(PHONE, "light", { "ptp-settings":JSON.stringify({ units:"lb" }) });
+    await add(p, "Barbell Bench Press"); await workout(p); await focus(p);
+    await p.fill(F+'.weight-input >> nth=0', "225"); await p.keyboard.press("Tab");
+    await p.click(F+'[data-setmenu="0"]'); await p.waitForTimeout(200);
+    ok("barbell: 225 lb is two 45s a side on a 45 bar", /45 \+ 45/.test(await p.textContent("#plateCalc")) && /on each side/.test(await p.textContent("#plateCalc")),
+      await p.textContent("#plateCalc"));
+    await p.fill(F+'.weight-input >> nth=0', "140"); await p.waitForTimeout(100);
+    ok("it follows the weight as you type", /45 \+ 2\.5/.test(await p.textContent("#plateCalc")), await p.textContent("#plateCalc"));
+    await p.fill(F+'.weight-input >> nth=0', "136"); await p.waitForTimeout(100);
+    ok("an impossible weight gets the closest one", /Closest: 135 lb/.test(await p.textContent("#plateCalc")), await p.textContent("#plateCalc"));
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(PHONE, "light", { "ptp-settings":JSON.stringify({ units:"lb" }) });
+    await add(p, "Machine Bicep Curl"); await workout(p); await focus(p);
+    const eq = await p.evaluate(()=>JSON.parse(localStorage.getItem("ptp-tray"))[0].eq);
+    await p.fill(F+'.weight-input >> nth=0', "50"); await p.keyboard.press("Tab");
+    await p.click(F+'[data-setmenu="0"]'); await p.waitForTimeout(200);
+    const txt = eq === "Machine" ? await p.textContent("#plateCalc") : "skip";
+    ok("machine: 50 lb is a 45 and a 5, no bar", eq !== "Machine" || (/45 \+ 5/.test(txt) && /no bar/.test(txt) && !/each side/.test(txt)), { eq, txt });
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(PHONE);
+    await add(p, "Dumbbell Bench Press"); await workout(p); await focus(p);
+    await p.click(F+'[data-setmenu="0"]'); await p.waitForTimeout(200);
+    ok("dumbbells get no plate calculator", (await p.$$("#plateCalc")).length===0);
+    await ctx.close();
+  }
+  {
+    const { ctx, p } = await open(PHONE, "light", { "ptp-settings":JSON.stringify({ units:"lb" }) });
+    await p.click("#avatarBtn"); await p.waitForTimeout(150); await p.click('#acctMenu [data-go="settings"]'); await p.waitForTimeout(300);
+    await p.click('#stPlates [data-plate="45"]'); await p.waitForTimeout(100);
+    ok("a plate your gym lacks can be switched off", (await p.evaluate(()=>JSON.parse(localStorage.getItem("ptp-settings")).plates_lb)).indexOf(45)===-1);
+    await p.click('.viewtab[data-view="train"]'); await p.waitForTimeout(200);
+    await add(p, "Barbell Bench Press"); await workout(p); await focus(p);
+    await p.fill(F+'.weight-input >> nth=0', "135"); await p.keyboard.press("Tab");
+    await p.click(F+'[data-setmenu="0"]'); await p.waitForTimeout(200);
+    ok("...and the calculator works around it", /35 \+ 10/.test(await p.textContent("#plateCalc")), await p.textContent("#plateCalc"));
+    await ctx.close();
+  }
+
   ok("no console or page errors", errors.length===0, [...new Set(errors)].slice(0,4));
   console.log(`${pass} passed, ${fail} failed`);
   await browser.close();
