@@ -597,6 +597,25 @@ Things that look like details and are not:
     gym has are in Settings; if the plates can't make the weight exactly it
     shows the closest one they can.
 
+68. **Day Colour: the background means something.** `html.dc` (Settings →
+    Day colour backgrounds, on by default) paints the page ground: today's
+    training day on Workout (the category with the most sets), the category
+    being browsed on Browse, graphite everywhere else. `syncGround()` sets
+    `--ground` from the `--day-*` tokens, fills the band above the sheet
+    (`#dayHero`) and colours the phone's status bar through `theme-color`. On a
+    phone the Workout / Browse / Favorites switch moves into the band and back.
+    The exercise page takes its exercise's colour, with the rest timer as a
+    ring and the sets on a sheet. White on every ground is at least 6:1; all of
+    it is scoped to `html.dc`, so switching it off restores the plain look.
+69. **Category colours were re-stepped for colour blindness.** The old push red
+    and legs gold were nearly identical under deuteranopia. The new four
+    (`#9c4535`, `#2e64a6`, `#ab8632`, `#2c9a88`) pass the all-pairs check in
+    both themes. Re-run the dataviz validator with `--pairs all` before changing
+    any of them.
+70. **The bottom bar has its own icons** (`pp-train`, `pp-splits`, `pp-cardio`,
+    `pp-calendar`, `pp-records`): one line weight, each drawing its tab's idea.
+    The open tab gets a soft pill behind its icon.
+
 ### Tests
 
 They live in `tests/` because the earlier suites lived only in a scratch

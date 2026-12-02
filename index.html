@@ -19,7 +19,7 @@
 <!-- Shown in Settings so you can tell at a glance which build you are on, and
      what a device that is behaving oddly is actually running. Keep it in step
      with VERSION in sw.js. -->
-<meta name="ptp-version" content="ptp-v27">
+<meta name="ptp-version" content="ptp-v29">
 <meta name="description" content="Push / Pull / Legs / Abs workout tracker — split templates, set-by-set logging, training calendar and personal records.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -39,6 +39,7 @@
      four stay distinguishable for colorblind readers: validated for lightness band, chroma
      floor, adjacent CVD separation, normal-vision separation and surface contrast. */
   :root{
+    --day-push:#4a2219; --day-pull:#172f48; --day-legs:#3d2d0e; --day-abs:#103a33; --day-neutral:#262320;
     /* Notch, Dynamic Island, rounded corners and home indicator, as four
        variables rather than raw env() calls. Same values, but a test can
        override them — env() itself cannot be set from script, so without this
@@ -66,10 +67,10 @@
        and 1.46:1 made the fields invisible on a bright screen. */
     --border-strong: #6f6a64;
 
-    --push: #c04529;
-    --pull: #2c6bb0;
-    --legs: #94670c;
-    --abs:  #00846f;
+    --push: #9c4535;
+    --pull: #2e64a6;
+    --legs: #ab8632;
+    --abs:  #2c9a88;
     --superset: #b48ad8;
     /* Cardio is a fifth category on the calendar, so it needs a hue that stays
        apart from the other four AND from --superset under protan/deutan/tritan.
@@ -122,6 +123,7 @@
 
   @media (prefers-color-scheme: light){
     :root:not([data-theme="dark"]){
+      --day-push:#8f4434; --day-pull:#2d5e8e; --day-legs:#7a5a1c; --day-abs:#1f6e60; --day-neutral:#2e2c2a;
       --bg: #f7f5f2;
       --surface: #fcfcfc;
       --surface-2: #ffffff;
@@ -133,10 +135,10 @@
       --text-faint: #6b6866;
       --border-strong: #8a8681;
 
-      --push: #c04529;
-      --pull: #2c6bb0;
-      --legs: #94670c;
-      --abs:  #00846f;
+      --push: #9c4535;
+      --pull: #2e64a6;
+      --legs: #ab8632;
+      --abs:  #2c9a88;
       --superset: #7a4aa8;
       --cardio: #7765d8;
       --cardio-ink: #6d5acc;
@@ -158,6 +160,7 @@
   }
 
   :root[data-theme="light"]{
+    --day-push:#8f4434; --day-pull:#2d5e8e; --day-legs:#7a5a1c; --day-abs:#1f6e60; --day-neutral:#2e2c2a;
     --bg: #f7f5f2;
     --surface: #fcfcfc;
     --surface-2: #ffffff;
@@ -169,10 +172,10 @@
     --text-faint: #6b6866;
     --border-strong: #8a8681;
 
-    --push: #c04529;
-    --pull: #2c6bb0;
-    --legs: #94670c;
-    --abs:  #00846f;
+    --push: #9c4535;
+    --pull: #2e64a6;
+    --legs: #ab8632;
+    --abs:  #2c9a88;
     --superset: #7a4aa8;
     --cardio: #7765d8;
     --cardio-ink: #6d5acc;
@@ -338,9 +341,11 @@
       border-bottom: none; border-top: 2px solid transparent;
       font-size: 10px; letter-spacing: .04em;
     }
-    .viewtab.active{ border-bottom-color: transparent; border-top-color: var(--text); }
-    .tab-ico{ display: block; width: 23px; height: 23px; }
+    .viewtab.active{ border-bottom-color: transparent; border-top-color: transparent; color: var(--text); font-weight:600; }
+    .tab-ico{ display: block; width: 46px; height: 28px; padding: 3px 12px; box-sizing: border-box; border-radius: 999px;
+      transition: background-color .25s ease; }
     .tab-ico svg{ width: 100%; height: 100%; display: block; }
+    .viewtab.active .tab-ico{ background: color-mix(in oklab, var(--text) 11%, transparent); }
     .viewtab[data-view="account"], .viewtab[data-view="settings"]{ display: none; }
 
     .view-intro p{ font-size: 12.5px; }
@@ -1431,6 +1436,90 @@
   }
 
 
+
+  /* ================= Day Colour =================
+     The page ground is a colour with meaning: today's training day on Workout,
+     the category being browsed on Browse, calm graphite elsewhere. Content sits
+     on a sheet (main) that rounds up over it. Everything is scoped to html.dc so
+     the Settings switch puts the plain look back exactly. White on every ground
+     is at least 6:1. */
+  .day-hero{ display:none; }
+  html.dc{ --ground: var(--day-neutral); --on-ground:#fff; }
+  html.dc body{ background: var(--ground); transition: background-color .45s ease; }
+  html.dc header{ background: transparent; border-bottom-color: transparent; color: var(--on-ground); }
+  html.dc header::before{ background: color-mix(in srgb, var(--ground) 86%, transparent) !important; }
+  html.dc .brand-text h1{ color: var(--on-ground); }
+  html.dc .brand-text p{ color: color-mix(in srgb, var(--on-ground) 72%, transparent); }
+  html.dc .plate-mark{ border-color: rgba(255,255,255,.35); }
+  html.dc .count-badge, html.dc .avatar-btn{ background: rgba(255,255,255,.14); border-color: transparent; color: var(--on-ground); }
+  html.dc .count-badge b, html.dc .avatar-btn .who, html.dc .avatar-btn .caret{ color: var(--on-ground); }
+  html.dc .avatar{ background: rgba(255,255,255,.2); border-color: transparent; color: var(--on-ground); }
+  /* The profile menu is a light (or dark) card inside the header: it must not
+     inherit the header's white-on-colour text. */
+  html.dc .acct-menu{ color: var(--text); }
+  html.dc .acct-menu button{ color: var(--text); }
+  html.dc .acct-menu button.destructive{ color: var(--danger); }
+  html.dc .viewtabs .viewtab{ color: color-mix(in srgb, var(--on-ground) 66%, transparent); }
+  html.dc .viewtabs .viewtab.active{ color: var(--on-ground); border-bottom-color: var(--on-ground); }
+  html.dc .day-hero{ display:block; max-width:1180px; margin:0 auto; padding: 8px 28px 16px; color: var(--on-ground); }
+  .dh-kick{ font-size:11px; letter-spacing:.08em; text-transform:uppercase; opacity:.8; min-height:1em; }
+  .dh-title{ font-family: var(--serif); font-weight:600; font-size: 30px; line-height:1.06; letter-spacing:-.01em; margin-top:3px; text-wrap:balance; }
+  .dh-sub{ font-size:13px; opacity:.85; margin-top:5px; font-variant-numeric: tabular-nums; }
+  .dh-slot:empty{ display:none; }
+  .dh-slot{ margin-top:14px; }
+  html.dc main{ background: var(--bg); border-radius: 26px 26px 0 0; min-height: 60vh; }
+  html.dc footer{ background: var(--bg); }
+  html.dc .view-intro h2{ display:none; }
+  /* the mode switch, lifted onto the colour */
+  html.dc .day-hero .mode-switch{ background: rgba(0,0,0,.22); border-color: transparent; border-radius: 999px; margin:0; }
+  html.dc .day-hero .mode-switch button{ color: rgba(255,255,255,.86); border-radius: 999px; }
+  html.dc .day-hero .mode-switch button.on{ color: var(--ground); }
+  html.dc .day-hero .ms-thumb{ background: #fff; border-radius: 999px; box-shadow:none; }
+  html.dc .day-hero .mode-switch button:not(.on) .ms-ico{ color: rgba(255,255,255,.75); }
+  html.dc .day-hero .ms-count{ background: var(--ground); color:#fff; }
+  html.dc .day-hero .mode-switch button:not(.on) .ms-count{ background: rgba(255,255,255,.22); color:#fff; }
+  /* sets as dots on the workout list */
+  .set-dots{ display:inline-flex; gap:3px; vertical-align:middle; margin-right:6px; }
+  .set-dots i{ width:7px; height:7px; border-radius:50%; background: var(--border-strong); }
+  .set-dots i.d{ background: var(--item-color); }
+  /* the exercise page: the colour on top, the sets on a sheet */
+  html.dc .focus{ background: var(--fground, var(--ground)); color: var(--on-ground); }
+  html.dc .focus-bar{ background: transparent; border-bottom-color: transparent; }
+  html.dc .focus-back, html.dc .focus-pos, html.dc .focus-fav{ color: var(--on-ground); }
+  html.dc .focus-back:hover{ background: rgba(255,255,255,.12); }
+  html.dc .focus-body{ padding-bottom:0; display:flex; flex-direction:column; }
+  html.dc .fx-eyebrow{ color: rgba(255,255,255,.82); }
+  html.dc .fx-dot{ background:#fff; }
+  html.dc .fx-title{ color: var(--on-ground); }
+  html.dc .fx-meta .last-time, html.dc .fx-meta .last-time b{ color: rgba(255,255,255,.82); }
+  html.dc .fx-meta .pr-chip{ background: rgba(255,255,255,.18); color:#fff; }
+  html.dc .fx-meta .next-pill{ color:#fff; border-color: rgba(255,255,255,.5); }
+  html.dc .fx-note{ color: rgba(255,255,255,.9); border-color: rgba(255,255,255,.4); }
+  html.dc .fx-rest.idle, html.dc .fx-notes-ask{ color: rgba(255,255,255,.82); }
+  html.dc .fx-sheet{ background: var(--bg); color: var(--text); border-radius: 26px 26px 0 0; margin: 14px -18px 0; padding: 16px 18px 22px; flex:1; }
+  html.dc .fx-sheet .fx-rows{ margin-top:0; }
+  html.dc .focus-foot{ background: var(--bg); }
+  .fx-ring-wrap{ display:flex; justify-content:center; margin: 14px 0 4px; }
+  .fx-ring{ --p:1; width:168px; height:168px; border-radius:50%; display:grid; place-items:center;
+    background: conic-gradient(#fff calc(var(--p) * 360deg), rgba(255,255,255,.22) 0); transition: background .25s linear; }
+  .fx-ring > div{ width:146px; height:146px; border-radius:50%; background: var(--fground, var(--ground)); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+  .fx-ring b{ font: 600 38px/1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing:-.02em; color:#fff; }
+  .fx-ring small{ font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color: rgba(255,255,255,.8); }
+  .fx-ring-skip{ margin-top:6px; min-height:34px; padding:0 14px; border-radius:999px; border:none; background: rgba(255,255,255,.18); color:#fff; font: 500 12.5px var(--sans); cursor:pointer; position:relative; }
+  .fx-ring-skip::after{ content:""; position:absolute; inset:-5px -4px; }
+  /* the session heading duplicates the band above it */
+  html.dc #sessTitle, html.dc #sessSub{ display:none; }
+  html.dc .fav-intro{ display:none; }
+  html.dc .sess-top{ justify-content:flex-end; }
+  @media (max-width: 920px){
+    /* the bottom bar sits on the sheet colour, not the ground */
+    html.dc .viewtabs .viewtab{ color: var(--text-faint); }
+    html.dc .viewtabs .viewtab.active{ color: var(--text); }
+    html.dc .day-hero{ padding: 4px 16px 16px; padding-left:max(16px, var(--sa-l)); padding-right:max(16px, var(--sa-r)); }
+    html.dc main{ border-radius: 24px 24px 0 0; padding-top: 16px; }
+    html.dc .day-hero .mode-switch{ display:flex; }
+  }
+
   /* ================= Progress charts ================= */
   .progress-grid{ display:grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap:14px; margin-bottom:26px; }
   .prog-wide{ grid-column: 1 / -1; }
@@ -1989,23 +2078,23 @@
 
   <nav class="viewtabs" id="viewtabs">
     <button type="button" class="viewtab active" data-view="train">
-      <span class="tab-ico" data-ico="barbell" data-ico-size="23" aria-hidden="true"></span>
+      <span class="tab-ico" data-ico="pp-train" data-ico-size="22" aria-hidden="true"></span>
       <span class="tab-label">Train</span>
     </button>
     <button type="button" class="viewtab" data-view="splits">
-      <span class="tab-ico" data-ico="template" data-ico-size="23" aria-hidden="true"></span>
+      <span class="tab-ico" data-ico="pp-splits" data-ico-size="22" aria-hidden="true"></span>
       <span class="tab-label">Splits</span>
     </button>
     <button type="button" class="viewtab" data-view="cardio">
-      <span class="tab-ico" data-ico="activity" data-ico-size="23" aria-hidden="true"></span>
+      <span class="tab-ico" data-ico="pp-cardio" data-ico-size="22" aria-hidden="true"></span>
       <span class="tab-label">Cardio</span>
     </button>
     <button type="button" class="viewtab" data-view="calendar">
-      <span class="tab-ico" data-ico="calendar" data-ico-size="23" aria-hidden="true"></span>
+      <span class="tab-ico" data-ico="pp-calendar" data-ico-size="22" aria-hidden="true"></span>
       <span class="tab-label">Calendar</span>
     </button>
     <button type="button" class="viewtab" data-view="records">
-      <span class="tab-ico" data-ico="trophy" data-ico-size="23" aria-hidden="true"></span>
+      <span class="tab-ico" data-ico="pp-records" data-ico-size="22" aria-hidden="true"></span>
       <span class="tab-label">Records</span>
     </button>
     <button type="button" class="viewtab" data-view="account">
@@ -2018,6 +2107,16 @@
     </button>
   </nav>
 </header>
+
+<!-- Day Colour: the band above the sheet. Its colour says what you are
+     training (Workout), what you are looking at (Browse), or nothing in
+     particular (everywhere else). Filled by syncGround(). -->
+<div class="day-hero" id="dayHero" hidden>
+  <div class="dh-kick" id="dhKick"></div>
+  <div class="dh-title" id="dhTitle"></div>
+  <div class="dh-sub" id="dhSub"></div>
+  <div class="dh-slot" id="dhSlot"></div>
+</div>
 
 <main id="main">
   <div class="banner banner-danger" id="storageWarn" role="alert" hidden>
@@ -2050,7 +2149,7 @@
         </div>
         <div class="mode-switch" id="modeSwitch" role="group" aria-label="Train mode">
           <span class="ms-thumb" aria-hidden="true"></span>
-          <button type="button" data-mode="workout"><span class="ms-ico" data-ico="barbell" data-ico-size="16" aria-hidden="true"></span><span class="ms-lbl">Workout</span> <span class="ms-count" id="msCount">0</span></button>
+          <button type="button" data-mode="workout"><span class="ms-ico" data-ico="pp-train" data-ico-size="16" aria-hidden="true"></span><span class="ms-lbl">Workout</span> <span class="ms-count" id="msCount">0</span></button>
           <button type="button" data-mode="browse" class="on"><span class="ms-ico" data-ico="layout-grid" data-ico-size="15" aria-hidden="true"></span><span class="ms-lbl">Browse</span></button>
           <button type="button" data-mode="favorites"><span class="ms-ico ms-star" data-ico="star" data-ico-size="16" aria-hidden="true"></span><span class="ms-lbl">Favorites</span> <span class="ms-count" id="msFav" data-empty="1">0</span></button>
         </div>
@@ -2445,6 +2544,13 @@
               <span class="hint" id="stNotifyHint">A second chance at reaching you if the phone
                 has put the app to sleep. On an iPhone this needs the app added to your Home
                 Screen.</span>
+            </div>
+            <div class="field wide">
+              <label for="stDayColour">Day colour backgrounds</label>
+              <select id="stDayColour">
+                <option value="on">On — the background shows what you're training</option>
+                <option value="off">Off — plain background</option>
+              </select>
             </div>
             <div class="field wide">
               <label for="stBar">Plate calculator</label>
@@ -3507,6 +3613,12 @@
     "copy": "<path d=\"M7 9.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z\" /> <path d=\"M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1\" />",
     "info-circle": "<path d=\"M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0\" /> <path d=\"M12 9h.01\" /> <path d=\"M11 12h1v4h1\" />",
     "star": "<path d=\"M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873z\" />",
+    /* The bottom bar's own set: each draws the idea behind its tab. */
+    "pp-train": "<g stroke-width=\"1.8\"><path d=\"M2.5 12h2.5M10.5 12h3M19 12h2.5\"/><rect x=\"5\" y=\"6.5\" width=\"2.6\" height=\"11\" rx=\"1.1\"/><rect x=\"8.2\" y=\"8.8\" width=\"2.1\" height=\"6.4\" rx=\".9\"/><rect x=\"16.4\" y=\"6.5\" width=\"2.6\" height=\"11\" rx=\"1.1\"/><rect x=\"13.7\" y=\"8.8\" width=\"2.1\" height=\"6.4\" rx=\".9\"/></g>",
+    "pp-splits": "<g stroke-width=\"1.8\"><circle cx=\"12\" cy=\"12\" r=\"8\" pathLength=\"3\" stroke-dasharray=\".78 .22\" transform=\"rotate(-80 12 12)\"/><circle cx=\"12\" cy=\"12\" r=\"1.4\" fill=\"currentColor\" stroke=\"none\"/></g>",
+    "pp-cardio": "<g stroke-width=\"1.8\"><path d=\"M2.5 13h3.6l2.1-5.4 3.4 10.8 2.2-5.4h3\"/><circle cx=\"19.6\" cy=\"13\" r=\"1.8\"/></g>",
+    "pp-calendar": "<g stroke-width=\"1.8\"><rect x=\"4\" y=\"5.5\" width=\"16\" height=\"14.5\" rx=\"3.2\"/><path d=\"M4 10.2h16M8.6 3.5v3.6M15.4 3.5v3.6\"/><circle cx=\"12\" cy=\"15.1\" r=\"1.7\" fill=\"currentColor\" stroke=\"none\"/></g>",
+    "pp-records": "<g stroke-width=\"1.8\"><path d=\"M2.8 19.5l5.6-7.6 3.4 4.3 2.6-3.4 6.8 6.7z\"/><path d=\"M14.4 12.8V4.5h4.6l-1.2 1.8 1.2 1.8h-4.6\"/></g>",
     "dots-vertical": "<path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /> <path d=\"M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" /> <path d=\"M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />",
     "download": "<path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\" /> <path d=\"M7 11l5 5l5 -5\" /> <path d=\"M12 4l0 12\" />",
     "jump-rope": "<path d=\"M6 14v-6a3 3 0 1 1 6 0v8a3 3 0 0 0 6 0v-6\" /> <path d=\"M16 5a2 2 0 0 1 2 -2a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2a2 2 0 0 1 -2 -2l0 -3\" /> <path d=\"M4 16a2 2 0 0 1 2 -2a2 2 0 0 1 2 2v3a2 2 0 0 1 -2 2a2 2 0 0 1 -2 -2l0 -3\" />",
@@ -3563,7 +3675,7 @@
   const DEFAULT_SETTINGS = { units:"kg", weekStart:1, defaultSets:3, defaultRest:90,
                              clearOnLog:"clear", cardioSound:true, cardioVibrate:true,
                              restAlert:"sound", restNotify:false,
-                             keepAwake:true, restFlash:false, effort:"off",
+                             keepAwake:true, restFlash:false, effort:"off", dayColour:true,
                              lastUpdateCheck:"" };
   const DEFAULT_PROFILE  = { name:"", email:"", bodyweight:"", height:"", goal:"", started:"", experience:"intermediate" };
   const DEFAULT_LIFTS = [
@@ -3941,6 +4053,7 @@
     if(view === "calendar") renderCalendar();
     if(view === "cardio" && !run) renderCardio();
     if(view === "records")  renderRecords();
+    syncGround();
     requestAnimationFrame(()=>{ syncModeThumb(); syncSegThumbs(); });
     if(view === "account")  fillAccountForm();
     if(view === "settings"){ fillSettingsForm(); renderShare(); refreshInstallCard(); renderVersion(); }
@@ -3971,7 +4084,7 @@
         activeGroup = null;            // a new category starts on all of its groups
         allPill.classList.toggle("active", activeCat===null);
         allPill.setAttribute("aria-pressed", String(activeCat===null));
-        renderTiles(); renderSubgroups(); renderGroups();
+        renderTiles(); renderSubgroups(); renderGroups(); syncGround();
       });
       tilesEl.appendChild(tile);
     });
@@ -3979,7 +4092,7 @@
   allPill.addEventListener("click", ()=>{
     activeCat = null; activeGroup = null;
     allPill.classList.add("active"); allPill.setAttribute("aria-pressed", "true");
-    renderTiles(); renderSubgroups(); renderGroups();
+    renderTiles(); renderSubgroups(); renderGroups(); syncGround();
   });
 
   /* Pick a category and you get all of its muscle groups, as before. The chips
@@ -5059,6 +5172,10 @@
       const t = el && el.querySelector(".t");
       if(t) t.textContent = formatTime(left);
       document.querySelectorAll('[data-tleft="' + item.id + '"]').forEach(x=>{ x.textContent = formatTime(left); });
+      document.querySelectorAll('[data-tring="' + item.id + '"]').forEach(x=>{
+        const tot = state.total > 0 ? state.total : 1;
+        x.style.setProperty("--p", Math.max(0, Math.min(1, left / tot)).toFixed(3));
+      });
       document.querySelectorAll('[data-tbar="' + item.id + '"]').forEach(x=>{
         const tot = state.total > 0 ? state.total : 1;
         x.style.transform = "scaleX(" + Math.max(0, Math.min(1, left / tot)).toFixed(3) + ")";
@@ -5242,7 +5359,8 @@
                 aria-label="Next target ${esc(nextLabel(nx))}, ${esc(NEXT_WHY[nx.why] || "")}. Fill the empty sets.">${ico("arrow-up-right",12,"inline")}${esc(nextLabel(nx, true))}</button>` : ""}</div>
             ${lastTimeLine(lt, prFor(item))}
             ${(()=>{ const d = item.setLog.filter(x=>x.done).length, n = item.setLog.length;
-                     return d ? `<div class="row-progress${d === n ? " all" : ""}">${d === n ? "All " + n + " sets done" : d + " of " + n + " sets done"}</div>` : ""; })()}
+                     const dots = `<span class="set-dots" aria-hidden="true">${item.setLog.map(x=> `<i${x.done ? ' class="d"' : ""}></i>`).join("")}</span>`;
+                     return d ? `<div class="row-progress${d === n ? " all" : ""}">${dots}${d === n ? "All " + n + " sets done" : d + " of " + n + " sets done"}</div>` : ""; })()}
             ${prefFor(item.id).note ? `<div class="item-note">${esc(prefFor(item.id).note)}</div>` : ""}
           </div>
           <div class="head-right">
@@ -5534,6 +5652,7 @@
     document.querySelectorAll("#modeSwitch button").forEach(b=>
       {const on = b.dataset.mode === shown;
        b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));});
+    syncGround();
     syncModeThumb();
     animateModeChange(shownMode, shown);
     shownMode = shown;
@@ -5924,6 +6043,64 @@
       });
     });
   }
+
+
+  /* ================= Day Colour: what the ground says ================= */
+  function dcOn(){ return settings.dayColour !== false; }
+  function trayCat(){
+    if(!tray.length) return null;
+    const n = {}; tray.forEach(t=>{ n[t.cat] = (n[t.cat] || 0) + t.setLog.length; });
+    return Object.keys(n).sort((a,b)=> n[b] - n[a] || CAT_ORDER.indexOf(a) - CAT_ORDER.indexOf(b))[0];
+  }
+  const HERO = { splits:["Splits", ()=>{ const sp = allSplits().find(x=> x.key === activeSplit); return sp ? sp.name : "Your training week"; }],
+    cardio:["Cardio", ()=> "Intervals for the machines you use"],
+    calendar:["Calendar", ()=> history.length ? history.length + " session" + (history.length>1?"s":"") + " logged" : "Your logged sessions"],
+    records:["Progress", ()=> "What you lift, where it went, when you trained"],
+    account:["Account", ()=> "Kept on this device"],
+    settings:["Settings", ()=> "Units, timers, plates and more"] };
+  function syncGround(){
+    const on = dcOn();
+    document.documentElement.classList.toggle("dc", on);
+    const hero = document.getElementById("dayHero");
+    const slot = document.getElementById("dhSlot");
+    const ms = document.getElementById("modeSwitch");
+    const phone = innerWidth <= 920;
+    /* the Workout / Browse / Favorites switch rides on the colour on a phone */
+    const msHome = document.getElementById("view-train");
+    if(on && phone && currentView === "train"){ if(ms.parentNode !== slot) slot.appendChild(ms); }
+    else if(ms.parentNode !== msHome){ msHome.insertBefore(ms, msHome.querySelector("#browsePane")); }
+    hero.hidden = !on;
+    if(!on){ setThemeColor(null); return; }
+    let key = "neutral", kick = "", title = "", sub = "";
+    if(currentView === "train"){
+      const browsing = phone && trainMode === "browse";
+      if(browsing){
+        key = activeCat || "neutral";
+        title = activeCat ? CAT_LABEL[activeCat] : (favOnly ? "Favorites" : "Browse");
+        sub = activeCat ? CAT_SUB[activeCat] : (favOnly ? (favCount() ? "Your go-to's · " + favCount() : "Star exercises to keep them here") : EX.filter(e=>!isArchived(e.id)).length + " exercises");
+      } else {
+        key = trayCat() || "neutral";
+        const d = fromYmd(trayTarget());
+        kick = (trayDate && trayDate !== todayStr() ? "Logging to " : "") + d.toLocaleDateString(undefined, { weekday:"short", day:"numeric", month:"short" });
+        title = tray.length ? dayTitle(tray) : "Ready to train";
+        const sets = tray.reduce((a,t)=> a + t.setLog.length, 0), done = tray.reduce((a,t)=> a + t.setLog.filter(x=>x.done).length, 0);
+        sub = tray.length ? `${tray.length} exercise${tray.length>1?"s":""} · ${done} of ${sets} sets` : "Add exercises from Browse or Favorites";
+      }
+    } else if(HERO[currentView]){ title = HERO[currentView][0]; sub = HERO[currentView][1](); }
+    document.documentElement.style.setProperty("--ground", `var(--day-${key})`);
+    document.getElementById("dhKick").textContent = kick;
+    document.getElementById("dhTitle").textContent = title;
+    document.getElementById("dhSub").textContent = sub;
+    setThemeColor(getComputedStyle(document.documentElement).getPropertyValue("--day-" + key).trim());
+  }
+  /* The phone's status bar takes the ground's colour too. */
+  function setThemeColor(hex){
+    document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{
+      if(!m.dataset.orig) m.dataset.orig = m.getAttribute("content");
+      m.setAttribute("content", hex || m.dataset.orig);
+    });
+  }
+  window.addEventListener("resize", ()=>{ clearTimeout(syncGround.t); syncGround.t = setTimeout(syncGround, 120); });
 
   /* ================= Logging a session ================= */
   function itemForHistory(t, sets){
@@ -7895,6 +8072,7 @@
     document.getElementById("stRestFlash").value = settings.restFlash ? "on" : "off";
     document.getElementById("stKeepAwake").value = settings.keepAwake === false ? "off" : "on";
     document.getElementById("stEffort").value = effortMode();
+    document.getElementById("stDayColour").value = settings.dayColour === false ? "off" : "on";
     renderPlateSettings();
     renderNotifyHint();
   }
@@ -7937,6 +8115,8 @@
     settings.keepAwake = document.getElementById("stKeepAwake").value !== "off";
     const ef = document.getElementById("stEffort").value;
     settings.effort    = (ef === "rir" || ef === "rpe") ? ef : "off";
+    settings.dayColour = document.getElementById("stDayColour").value !== "off";
+    setTimeout(()=>{ syncGround(); syncModeThumb(); }, 0);
     syncWakeLock();
     const wantNotify    = document.getElementById("stRestNotify").value === "on";
 
@@ -9283,8 +9463,14 @@
       fb.innerHTML = ico("star", 20); }
     focusPage.style.setProperty("--item-color", `var(--${item.cat})`);
     focusPage.style.setProperty("--item-ink", `var(--on-${item.cat})`);
+    focusPage.style.setProperty("--fground", `var(--day-${item.cat})`);
 
-    const rest = ts
+    const ringFrac = ts ? (ts.total > 0 ? Math.max(0, Math.min(1, ts.remaining / ts.total)) : 0) : 1;
+    const rest = (ts && dcOn())
+      ? `<div class="fx-ring-wrap"><div class="fx-ring" role="timer" aria-live="off" data-tring="${esc(item.id)}" style="--p:${ringFrac.toFixed(3)}">
+           <div><b class="fx-rest-v" data-tleft="${esc(item.id)}">${formatTime(Math.max(0, ts.remaining))}</b><small>Resting</small>
+           <button type="button" class="fx-ring-skip" data-fskip>Skip rest</button></div></div></div>`
+      : ts
       ? `<div class="fx-rest on" role="timer" aria-live="off">
            <div class="fx-rest-k">Resting</div>
            <div class="fx-rest-v" data-tleft="${esc(item.id)}">${formatTime(Math.max(0, ts.remaining))}</div>
@@ -9350,6 +9536,7 @@
       ${prefFor(item.id).note ? `<div class="item-note fx-note">${esc(prefFor(item.id).note)}</div>` : ""}
       ${rest}
       ${askNotes ? `<button type="button" class="fx-notes-ask" data-restnotes>Show the rest timer when I leave the app</button>` : ""}
+      <div class="fx-sheet">
       <div class="set-rows fx-rows">
         <div class="set-head">
           <span class="set-num"></span>
@@ -9372,7 +9559,8 @@
         ${ico("check",16,"inline")} Log this exercise to ${trayDate && trayDate !== todayStr() ? esc(shortDate(trayDate)) : "today"}</button>
       <p class="fx-progress${allDone ? " all" : ""}" aria-live="polite">${allDone
         ? `${ico("check",15,"inline")} All ${item.setLog.length} sets done`
-        : `${done} of ${item.setLog.length} sets done`}</p>`;
+        : `${done} of ${item.setLog.length} sets done`}</p>
+      </div>`;
     fx.focusDir = 0; fx.newSet = null;
 
     const prev = tray[idx - 1], next = tray[idx + 1];
@@ -9504,7 +9692,7 @@
                               /* The exercise page draws from the same tray, so it is redrawn
                                  with it — before the flags it also uses are spent. */
                               if(focusId) renderFocus();
-                              syncWakeLock();
+                              syncWakeLock(); syncGround();
                               fx.rows.clear(); fx.sets = null; fx.menu = null; fx.tick = null; }
   function renderCalendar(){  keepFocus(calGrid,     renderCalendar__body); }
   /* The day detail is its own element, not part of the grid, and now holds text
@@ -9538,6 +9726,7 @@
   step("identity", renderIdentity);
   step("exercise lists", refreshExerciseLists);
   step("train mode", ()=>{ setTrainMode("library"); if(tray.length) setTrainMode("workout"); renderFavCount(); });
+  step("day colour", syncGround);
   step("switch pills", ()=>{ syncModeThumb(); syncSegThumbs(); });
   /* The full placeholder is cut off mid-word in a phone-width field, so the
      example list is dropped there. Bound to the same query the CSS uses. */
